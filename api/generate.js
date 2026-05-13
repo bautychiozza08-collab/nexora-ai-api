@@ -1,4 +1,12 @@
 export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Método no permitido" });
   }
@@ -9,22 +17,22 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Falta prompt" });
   }
 
-  const systemPrompt = `
-Sos Nexora AI, un asistente para crear productos digitales.
-Respondé en español.
-Siempre devolvé:
-1. Idea principal
-2. Features
-3. Roadmap
-4. Stack recomendado
-5. Monetización
-`;
-
   const finalPrompt = `
-Tipo: ${type}
-Pedido del usuario: ${prompt}
+Sos Nexora AI, un asistente para crear productos digitales.
 
-${systemPrompt}
+Respondé en español y con este formato:
+
+# Idea
+# Features
+# Roadmap
+# Stack recomendado
+# Monetización
+
+Pedido del usuario:
+${prompt}
+
+Tipo:
+${type || "idea"}
 `;
 
   try {
@@ -38,9 +46,7 @@ ${systemPrompt}
         body: JSON.stringify({
           contents: [
             {
-              parts: [
-                { text: finalPrompt }
-              ]
+              parts: [{ text: finalPrompt }]
             }
           ]
         })
@@ -51,10 +57,14 @@ ${systemPrompt}
 
     const text =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      data?.error?.message ||
       "No pude generar respuesta.";
 
-    res.status(200).json({ text });
+    return res.status(200).json({ text });
+
   } catch (error) {
-    res.status(500).json({ error: "Error generando respuesta" });
+    return res.status(500).json({
+      error: "Error generando respuesta"
+    });
   }
 }
